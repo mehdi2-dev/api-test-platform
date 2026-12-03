@@ -145,7 +145,9 @@ class RunCollection:
                 environment_name=context.environment_name,
             )
             rule_results = evaluate(api.assertions or [], outcome, variables)
-            extracted, missing = _extract(item.extractions or [], outcome, variables, secrets)
+            extracted, missing = extract_step_values(
+                item.extractions or [], outcome, variables, secrets
+            )
             rule_results += missing
 
             test_run = ApiTestRun.record(
@@ -181,7 +183,7 @@ class RunCollection:
         return collection_run
 
 
-def _extract(
+def extract_step_values(
     raw_extractions: list[dict],
     outcome: SendOutcome,
     variables: dict[str, str],
