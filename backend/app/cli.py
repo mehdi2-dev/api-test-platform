@@ -4,10 +4,12 @@ docker compose exec backend python -m app.cli generate-key     yeni şifreleme a
 docker compose exec backend python -m app.cli rotate-keys      gizli verileri yeni anahtarla şifrele
 docker compose exec backend python -m app.cli check            güvenlik ayarlarını kontrol et
 docker compose exec backend python -m app.cli seed-demo        demo ortamı + örnek koleksiyonlar
+python -m app.cli run-collection dosya.json --var ad=değer      koleksiyon dosyasını çalıştır
 """
 
 import argparse
 import sys
+from pathlib import Path
 
 from cryptography.fernet import Fernet
 from sqlalchemy import select
@@ -49,7 +51,32 @@ def main(argv: list[str] | None = None) -> int:
     command.add_parser("rotate-keys", help="Gizli verileri güncel anahtarla yeniden şifrele")
     command.add_parser("check", help="Güvenlik ayarlarını kontrol et")
     command.add_parser("seed-demo", help="Demo ortamını ve örnek koleksiyonları yükle")
+    run = command.add_parser(
+        "run-collection",
+        help="Dışa aktarılmış koleksiyon dosyasını çalıştır (veritabanı gerekmez)",
+        description=(
+            "Koleksiyon JSON dosyasını çalıştırır. Bir adım geçemezse çıkış kodu 1 olur. "
+            "--var/--secret değeri verilmezse aynı adlı ortam değişkeninden okunur."
+        ),
+    )
+    run.add_argument("file", type=Path, help="Dışa aktarılmış koleksiyon (.json)")
+    run.add_argument("--var", action="append", default=[], metavar="AD[=DEĞER]", help="Değişken")
+    run.add_argument(
+        "--secret",
+        action="append",
+        default=[],
+        metavar="AD[=DEĞER]",
+        help="Gizli değişken: çıktıda maskelenir",
+    )
+    run.add_argument("--junit", type=Path, help="JUnit XML raporunu bu dosyaya yaz")
     args = parser.parse_args(argv)
+
+    if args.command == "run-collection":
+        from app.adapters.inbound.collection_file import run_collection_file
+
+        return run_collection_file(
+            args.file, variables=args.var, secrets=args.secret, junit=args.junit
+        )
 
     if args.command == "generate-key":
         print(Fernet.generate_key().decode())

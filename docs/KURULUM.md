@@ -110,6 +110,24 @@ Backend, demo ve frontend kod değişikliklerini kendiliğinden algılar. **Work
 algılamaz: `docker compose restart worker beat`. Yeni migration eklendiyse:
 `docker compose restart backend`.
 
+### Koleksiyonu komut satırından / CI'da çalıştırma
+
+Dışa aktarılmış bir koleksiyon (`.json`) platform, veritabanı veya Redis olmadan
+çalıştırılabilir. Bir adım geçemezse çıkış kodu 1 olur; CI işi kırmızıya döner.
+
+```bash
+cd backend && pip install -r requirements.txt
+python -m app.cli run-collection examples/02-lead-ve-teklif.json \
+  --var base_url=http://localhost:8001 --var demo_user=demo \
+  --secret demo_password --junit rapor/junit.xml
+```
+
+- `--var ad=değer` değişken verir; `--secret ad=değer` aynı şeyi yapar ama değer çıktıda
+  `********` görünür. Değer yazılmazsa (`--secret demo_password`) aynı adlı ortam
+  değişkeninden okunur; CI sırları komut satırında görünmez.
+- Dosyadaki `required_variables` eksikse istek gönderilmeden hata verir.
+- `--junit` CI'ın test raporu olarak gösterebileceği JUnit XML yazar.
+
 ## 6. Sorun giderme
 
 | Belirti | Neden / Çözüm |
